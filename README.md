@@ -314,7 +314,8 @@ Ouvrez une issue sur [GitHub Issues](https://github.com/Tassi-pro/tassi-java/iss
 
 - **Version** : 1.0.0
 - **Java** : >= 11
-- **URL de l'API** : https://tassi-api.exanora.com
+- **URL de l'API** : https://api.tassi.pro - Live
+- **URL de l'API** : https://sandbox.tassi.pro - Sandbox
 - **Environnements** : sandbox, live
 
 ---
