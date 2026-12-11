@@ -40,7 +40,6 @@ public final class Wallet extends AbstractService {
     return data;
   }
 
-  /** Same as {@link #history(RequestOptions)} with no option. */
   public JsonNode history() {
     return history(RequestOptions.empty());
   }

@@ -22,7 +22,6 @@ public final class Shipments extends AbstractService {
     super(transport);
   }
 
-  /** Same as {@link #create(Map, RequestOptions)} with no option. */
   public JsonNode create(Map<String, Object> params) {
     return create(params, RequestOptions.empty());
   }
@@ -41,7 +40,6 @@ public final class Shipments extends AbstractService {
     return transport.call("POST", "/shipments").body(params).idempotencyKey(key(options)).send();
   }
 
-  /** Same as {@link #confirm(long, RequestOptions)} with no option. */
   public JsonNode confirm(long routeId) {
     return confirm(routeId, RequestOptions.empty());
   }
@@ -73,7 +71,6 @@ public final class Shipments extends AbstractService {
     return transport.call("POST", path).body(body).idempotencyKey(key(options)).send();
   }
 
-  /** Same as {@link #cancel(long, RequestOptions)} with no option. */
   public JsonNode cancel(long id) {
     return cancel(id, RequestOptions.empty());
   }
@@ -85,7 +82,6 @@ public final class Shipments extends AbstractService {
     return transport.call("GET", "/packages/" + id(id)).send();
   }
 
-  /** Same as {@link #search(RequestOptions)} with no option. */
   public JsonNode search() {
     return search(RequestOptions.empty());
   }

@@ -28,7 +28,6 @@ public final class WebhookEndpoints extends AbstractService {
     return transport.call("GET", PATH).send();
   }
 
-  /** Same as {@link #create(String, RequestOptions)} with no option. */
   public JsonNode create(String url) {
     return create(url, RequestOptions.empty());
   }
@@ -83,7 +82,6 @@ public final class WebhookEndpoints extends AbstractService {
     transport.call("DELETE", PATH + "/" + id(id)).retryable(true).send();
   }
 
-  /** Same as {@link #rollSecret(long, RequestOptions)} with no option. */
   public JsonNode rollSecret(long id) {
     return rollSecret(id, RequestOptions.empty());
   }

@@ -13,7 +13,6 @@ public final class PickupPoints extends AbstractService {
     super(transport);
   }
 
-  /** Same as {@link #list(RequestOptions)} with no option. */
   public JsonNode list() {
     return list(RequestOptions.empty());
   }
@@ -38,7 +37,6 @@ public final class PickupPoints extends AbstractService {
     return transport.call("GET", PATH + "/" + id(id)).send();
   }
 
-  /** Same as {@link #create(Map, RequestOptions)} with no option. */
   public JsonNode create(Map<String, Object> pickupPoint) {
     return create(pickupPoint, RequestOptions.empty());
   }
