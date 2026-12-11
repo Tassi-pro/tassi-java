@@ -1,6 +1,7 @@
 package pro.tassi;
 
-import java.security.SecureRandom;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import pro.tassi.exception.InvalidParametersException;
 
 /**
@@ -10,20 +11,13 @@ import pro.tassi.exception.InvalidParametersException;
  */
 public final class IdempotencyKey {
   public static final int MAX_LENGTH = 255;
-  private static final int RANDOM_BYTES = 16;
-  private static final SecureRandom RANDOM = new SecureRandom();
+  private static final Pattern PRINTABLE_ASCII = Pattern.compile("[\\x21-\\x7E]+");
 
   private IdempotencyKey() {}
 
   /** A random key (32 hex characters). */
   public static String random() {
-    byte[] bytes = new byte[RANDOM_BYTES];
-    RANDOM.nextBytes(bytes);
-    StringBuilder hex = new StringBuilder(RANDOM_BYTES * 2);
-    for (byte b : bytes) {
-      hex.append(String.format("%02x", b));
-    }
-    return hex.toString();
+    return UUID.randomUUID().toString().replace("-", "");
   }
 
   /** Stable key for one step of an order: "order-1042-confirm". */
@@ -42,9 +36,9 @@ public final class IdempotencyKey {
 
   /** Returns the key if it is valid for the API, throws {@link InvalidParametersException}. */
   public static String check(String key) {
-    if (key == null || key.isEmpty() || key.length() > MAX_LENGTH) {
+    if (key == null || key.length() > MAX_LENGTH || !PRINTABLE_ASCII.matcher(key).matches()) {
       throw new InvalidParametersException(
-          "An Idempotency-Key must be between 1 and 255 characters long.");
+          "An Idempotency-Key must be between 1 and 255 printable ASCII characters long.");
     }
     return key;
   }

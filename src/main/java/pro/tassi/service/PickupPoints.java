@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import pro.tassi.RequestOptions;
+import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.http.HttpTransport;
 
 public final class PickupPoints extends AbstractService {
@@ -13,7 +14,6 @@ public final class PickupPoints extends AbstractService {
     super(transport);
   }
 
-  /** Same as {@link #list(RequestOptions)} with no option. */
   public JsonNode list() {
     return list(RequestOptions.empty());
   }
@@ -38,7 +38,6 @@ public final class PickupPoints extends AbstractService {
     return transport.call("GET", PATH + "/" + id(id)).send();
   }
 
-  /** Same as {@link #create(Map, RequestOptions)} with no option. */
   public JsonNode create(Map<String, Object> pickupPoint) {
     return create(pickupPoint, RequestOptions.empty());
   }
@@ -51,7 +50,7 @@ public final class PickupPoints extends AbstractService {
    * @return {@code {pickup_point: {...}}}
    */
   public JsonNode create(Map<String, Object> pickupPoint, RequestOptions options) {
-    return transport.call("POST", PATH).body(wrap(pickupPoint)).idempotencyKey(key(options)).send();
+    return transport.call("POST", PATH).body(body(pickupPoint)).idempotencyKey(key(options)).send();
   }
 
   /**
@@ -61,7 +60,7 @@ public final class PickupPoints extends AbstractService {
     // A PUT sets the same values again: replaying it is safe.
     return transport
         .call("PUT", PATH + "/" + id(id))
-        .body(wrap(pickupPoint))
+        .body(body(pickupPoint))
         .retryable(true)
         .send();
   }
@@ -70,9 +69,10 @@ public final class PickupPoints extends AbstractService {
     return transport.call("DELETE", PATH + "/" + id(id)).retryable(true).send();
   }
 
-  private static Map<String, Object> wrap(Map<String, Object> pickupPoint) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("pickup_point", pickupPoint);
-    return body;
+  private static Map<String, Object> body(Map<String, Object> pickupPoint) {
+    if (pickupPoint == null) {
+      throw new InvalidParametersException("The pickup point is required.");
+    }
+    return Map.of("pickup_point", pickupPoint);
   }
 }

@@ -24,10 +24,6 @@ public final class HttpResult {
     this.headers = Collections.unmodifiableMap(lower);
   }
 
-  public HttpResult(int status, String body) {
-    this(status, body, Collections.emptyMap());
-  }
-
   public int status() {
     return status;
   }

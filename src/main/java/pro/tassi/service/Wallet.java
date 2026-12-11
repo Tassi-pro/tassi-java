@@ -2,7 +2,6 @@ package pro.tassi.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +13,7 @@ import pro.tassi.http.HttpTransport;
 
 public final class Wallet extends AbstractService {
   private static final List<String> AMOUNT_FIELDS =
-      Arrays.asList("balance", "held_amount", "available_balance");
+      List.of("balance", "held_amount", "available_balance");
 
   public Wallet(HttpTransport transport) {
     super(transport);
@@ -40,7 +39,6 @@ public final class Wallet extends AbstractService {
     return data;
   }
 
-  /** Same as {@link #history(RequestOptions)} with no option. */
   public JsonNode history() {
     return history(RequestOptions.empty());
   }

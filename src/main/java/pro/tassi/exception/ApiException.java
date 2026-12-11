@@ -2,18 +2,17 @@ package pro.tassi.exception;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import pro.tassi.http.Json;
 
 /** The API answered with an error status. API format: {@code {message, errors, model}}. */
 public class ApiException extends TassiException {
   private static final long serialVersionUID = 1L;
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   private final int statusCode;
   private final List<String> messages;
@@ -101,7 +100,7 @@ public class ApiException extends TassiException {
 
   private static JsonNode parse(String body) {
     try {
-      return body == null ? null : MAPPER.readTree(body);
+      return body == null ? null : Json.MAPPER.readTree(body);
     } catch (JsonProcessingException e) {
       // Non-JSON body (an HTML error page, for instance): the default message is used.
       return null;

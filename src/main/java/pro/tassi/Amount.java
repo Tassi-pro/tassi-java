@@ -44,12 +44,6 @@ public final class Amount {
     if (value instanceof String) {
       return (String) value;
     }
-    if (value instanceof BigDecimal) {
-      return format((BigDecimal) value);
-    }
-    if (value instanceof Double || value instanceof Float) {
-      return format(BigDecimal.valueOf(((Number) value).doubleValue()));
-    }
     if (value instanceof Number) {
       return format(new BigDecimal(value.toString()));
     }

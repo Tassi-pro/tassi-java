@@ -36,7 +36,7 @@ public final class Labels extends AbstractService {
    */
   public JsonNode latest(long packageId) {
     for (JsonNode label : list(packageId).path("shipping_labels")) {
-      if (LabelStatus.PRINTABLE.contains(label.path("status").asText(null))) {
+      if (LabelStatus.PRINTABLE.contains(label.path("status").asText(""))) {
         return label;
       }
     }

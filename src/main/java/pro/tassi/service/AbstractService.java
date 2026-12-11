@@ -35,16 +35,28 @@ abstract class AbstractService {
     return value instanceof Map ? (Map<String, Object>) value : null;
   }
 
-  /** The value as a number, if it is a number or a numeric string. */
+  /** The value as a finite number, if it is a number or a numeric string. */
   static Double numeric(Object value) {
     if (value instanceof Number) {
-      return ((Number) value).doubleValue();
+      double number = ((Number) value).doubleValue();
+      return Double.isNaN(number) || Double.isInfinite(number) ? null : number;
     }
     if (value instanceof String) {
       try {
-        return Double.valueOf(((String) value).trim());
+        Double number = Double.valueOf(((String) value).trim());
+        return number.isNaN() || number.isInfinite() ? null : number;
       } catch (NumberFormatException e) {
         return null;
+      }
+    }
+    return null;
+  }
+
+  /** The first element of an array of options or rates with this {@code option_type}, or null. */
+  static JsonNode findByOptionType(JsonNode options, String optionType) {
+    for (JsonNode option : options) {
+      if (optionType.equals(option.path("option_type").asText(null))) {
+        return option;
       }
     }
     return null;

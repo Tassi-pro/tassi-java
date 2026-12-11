@@ -8,10 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.exception.SignatureVerificationException;
 
 class WebhookTest {
@@ -132,9 +134,26 @@ class WebhookTest {
   }
 
   @Test
-  void rejectsWhenNoSecretIsGiven() {
+  void acceptsSeveralSecretsAsVarargsOrAList() {
+    String header =
+        Webhook.signatureHeader(PAYLOAD, java.time.Instant.now().getEpochSecond(), "whsec_new");
+
+    assertDoesNotThrow(() -> Webhook.verify(PAYLOAD, header, "whsec_old", "whsec_new"));
+    assertEquals(
+        4812,
+        Webhook.constructEvent(PAYLOAD, header, List.of("whsec_old", "whsec_new"))
+            .get("id")
+            .asInt());
+  }
+
+  @Test
+  void treatsAMissingSecretAsAConfigurationError() {
+    assertThrows(InvalidParametersException.class, () -> verify(PAYLOAD, header(SECRET), "", NOW));
     assertThrows(
-        SignatureVerificationException.class, () -> verify(PAYLOAD, header(SECRET), "", NOW));
+        InvalidParametersException.class, () -> verify(PAYLOAD, header(SECRET), null, NOW));
+    assertThrows(
+        InvalidParametersException.class,
+        () -> Webhook.constructEvent(PAYLOAD, header(SECRET), ""));
   }
 
   @ParameterizedTest

@@ -22,7 +22,6 @@ public final class Shipments extends AbstractService {
     super(transport);
   }
 
-  /** Same as {@link #create(Map, RequestOptions)} with no option. */
   public JsonNode create(Map<String, Object> params) {
     return create(params, RequestOptions.empty());
   }
@@ -41,7 +40,6 @@ public final class Shipments extends AbstractService {
     return transport.call("POST", "/shipments").body(params).idempotencyKey(key(options)).send();
   }
 
-  /** Same as {@link #confirm(long, RequestOptions)} with no option. */
   public JsonNode confirm(long routeId) {
     return confirm(routeId, RequestOptions.empty());
   }
@@ -52,12 +50,11 @@ public final class Shipments extends AbstractService {
    * @return {@code {message, data: {package, confirmed_route, transport_requests}}}
    */
   public JsonNode confirm(long routeId, RequestOptions options) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("route_id", Long.parseLong(id(routeId)));
+    id(routeId); // validates only
 
     return transport
         .call("POST", "/shipments/confirm")
-        .body(body)
+        .body(Map.of("route_id", routeId))
         .idempotencyKey(key(options))
         .send();
   }
@@ -65,15 +62,10 @@ public final class Shipments extends AbstractService {
   /** Cancels before the package departs. Options: {@code reason}, {@code idempotencyKey}. */
   public JsonNode cancel(long id, RequestOptions options) {
     String path = "/shipments/" + id(id) + "/cancel";
-    Map<String, Object> body = null;
-    if (options.reason() != null) {
-      body = new LinkedHashMap<>();
-      body.put("reason", options.reason());
-    }
+    Map<String, String> body = options.reason() != null ? Map.of("reason", options.reason()) : null;
     return transport.call("POST", path).body(body).idempotencyKey(key(options)).send();
   }
 
-  /** Same as {@link #cancel(long, RequestOptions)} with no option. */
   public JsonNode cancel(long id) {
     return cancel(id, RequestOptions.empty());
   }
@@ -85,7 +77,6 @@ public final class Shipments extends AbstractService {
     return transport.call("GET", "/packages/" + id(id)).send();
   }
 
-  /** Same as {@link #search(RequestOptions)} with no option. */
   public JsonNode search() {
     return search(RequestOptions.empty());
   }
@@ -111,12 +102,7 @@ public final class Shipments extends AbstractService {
    * @return the option, or null
    */
   public static JsonNode findOption(JsonNode createResponse, String optionType) {
-    for (JsonNode option : createResponse.path("delivery_options")) {
-      if (optionType.equals(option.path("option_type").asText(null))) {
-        return option;
-      }
-    }
-    return null;
+    return findByOptionType(createResponse.path("delivery_options"), optionType);
   }
 
   private static void validateCreate(Map<String, Object> params, boolean international) {
@@ -167,7 +153,7 @@ public final class Shipments extends AbstractService {
       } else {
         int position = 0;
         for (Object raw : (Iterable<?>) items) {
-          position++; // "Item 1", more natural than "Item 0"
+          position++;
           Map<String, Object> item = asMap(raw);
           if (item == null) {
             problems.add("Item " + position + ": invalid format.");

@@ -1,6 +1,7 @@
 package pro.tassi.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -53,12 +54,7 @@ public final class Rates extends AbstractService {
    * @return the rate, or null
    */
   public static JsonNode find(JsonNode ratesResponse, String optionType) {
-    for (JsonNode rate : ratesResponse.path("rates")) {
-      if (optionType.equals(rate.path("option_type").asText(null))) {
-        return rate;
-      }
-    }
-    return null;
+    return findByOptionType(ratesResponse.path("rates"), optionType);
   }
 
   /**
@@ -68,9 +64,9 @@ public final class Rates extends AbstractService {
    */
   public static String cacheKey(Map<String, Object> params) {
     Map<String, Object> d = asMap(params.get("destination"));
-    d = d != null ? d : java.util.Collections.emptyMap();
+    d = d != null ? d : Map.of();
     Map<String, Object> pack = asMap(params.get("package"));
-    pack = pack != null ? pack : java.util.Collections.emptyMap();
+    pack = pack != null ? pack : Map.of();
 
     Double latitude = numeric(d.get("latitude"));
     Double longitude = numeric(d.get("longitude"));
@@ -106,11 +102,7 @@ public final class Rates extends AbstractService {
     try {
       byte[] digest =
           MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-      StringBuilder hex = new StringBuilder();
-      for (byte b : digest) {
-        hex.append(String.format("%02x", b));
-      }
-      return hex.toString();
+      return String.format("%064x", new BigInteger(1, digest));
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException("SHA-256 is not available", e);
     }

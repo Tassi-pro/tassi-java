@@ -10,6 +10,8 @@ import static pro.tassi.TestSupport.map;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.service.Rates;
 
@@ -49,7 +51,7 @@ class HelpersTest {
   @Test
   void generatesARandomKey() {
     assertNotEquals(IdempotencyKey.random(), IdempotencyKey.random());
-    assertEquals(32, IdempotencyKey.random().length());
+    assertTrue(IdempotencyKey.random().matches("[0-9a-f]{32}"));
   }
 
   @Test
@@ -58,6 +60,20 @@ class HelpersTest {
     java.util.Arrays.fill(chars, 'x');
     assertThrows(InvalidParametersException.class, () -> IdempotencyKey.check(new String(chars)));
     assertThrows(InvalidParametersException.class, () -> IdempotencyKey.check(""));
+    assertThrows(InvalidParametersException.class, () -> IdempotencyKey.check(null));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"a\r\nX-Evil: 1", "bad\nkey", "with space", "caf\u00e9", "tab\tkey"})
+  void rejectsAKeyThatIsNotPrintableAscii(String key) {
+    assertThrows(InvalidParametersException.class, () -> IdempotencyKey.check(key));
+  }
+
+  @Test
+  void acceptsPrintableAsciiKeys() {
+    assertEquals("order-1042_create.2", IdempotencyKey.check("order-1042_create.2"));
+    assertEquals("~!@#", IdempotencyKey.check("~!@#"));
+    assertEquals(32, IdempotencyKey.check(IdempotencyKey.random()).length());
   }
 
   @Test

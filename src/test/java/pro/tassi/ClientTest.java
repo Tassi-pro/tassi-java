@@ -1,5 +1,6 @@
 package pro.tassi;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -17,6 +18,8 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import pro.tassi.TestSupport.Fixture;
 import pro.tassi.exception.ApiException;
 import pro.tassi.exception.ConflictException;
@@ -99,6 +102,36 @@ class ClientTest {
     assertThrows(
         InvalidParametersException.class,
         () -> TassiClient.builder(TestSupport.KEY).baseUrl("http://example.com").build());
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "http://localhost.evil.com",
+        "http://127.0.0.1.evil.com",
+        "http://localhost@evil.com",
+        "https://",
+        "http://",
+        "ftp://example.com",
+        "example.com",
+        ""
+      })
+  void rejectsLookAlikeAndIncompleteBaseUrls(String url) {
+    assertThrows(
+        InvalidParametersException.class,
+        () -> TassiClient.builder(TestSupport.KEY).baseUrl(url).build());
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "https://sandbox-api.tassi.pro",
+        "http://localhost",
+        "http://localhost:3000",
+        "http://127.0.0.1:8080/api"
+      })
+  void acceptsHttpsAndLocalHttpBaseUrls(String url) {
+    assertDoesNotThrow(() -> TassiClient.builder(TestSupport.KEY).baseUrl(url).build());
   }
 
   @Test
@@ -220,6 +253,17 @@ class ClientTest {
     f.client.wallet().get();
 
     assertEquals(Collections.singletonList(3000L), f.sleeps);
+  }
+
+  @Test
+  void capsAHugeRetryAfter() {
+    Fixture f =
+        fixture(
+            json(503, "{}", "Retry-After", "99999999999999999999"), json(200, "{\"wallet\":{}}"));
+
+    f.client.wallet().get();
+
+    assertEquals(30_000L, f.sleeps.get(0));
   }
 
   @Test

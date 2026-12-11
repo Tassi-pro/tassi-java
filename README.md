@@ -20,12 +20,16 @@ Java 11 or later. The only dependency is Jackson.
 
 ```java
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
+import java.util.List;
 import pro.tassi.*;
 import pro.tassi.service.Shipments;
 
 TassiClient tassi =
     TassiClient.builder(System.getenv("TASSI_SECRET_KEY")) // tassi_sec_...
         .environment(Environment.SANDBOX) // or PRODUCTION
+        .timeout(Duration.ofSeconds(10)) // default
+        .maxRetries(2) // default
         .build();
 
 JsonNode rates = tassi.rates().get(params); // params: Map<String, Object>, API field names
@@ -37,7 +41,7 @@ tassi.shipments().confirm(option.get("route").get("id").asLong(),
     RequestOptions.builder().idempotencyKey(IdempotencyKey.forOrder("1001", "confirm")).build());
 ```
 
-Charge your customer the rate's `total_price`, never the delivery option's `cost` (it excludes the Tassi commission).
+Charge your customer the rate's `total_price`, never the delivery option's `cost` (it excludes the Tassi commission). Amounts are decimal strings like `"16.23"`: compare or add them with `Amount.toCents` / `Amount.equals` or `BigDecimal`, never `double`. Wallet numbers already come back as strings.
 
 Resources: `rates()`, `shipments()`, `labels()`, `tracking()`, `pickupPoints()`, `webhookEndpoints()`, `wallet()`. Responses are Jackson `JsonNode`s. Optional values go in a last `RequestOptions` argument (`idempotencyKey`, `reason`, `page`, `perPage`...). For an endpoint not covered yet: `tassi.request(method, path, options)`.
 
@@ -51,7 +55,7 @@ Every exception is unchecked and extends `TassiException`:
 | `ApiException`               | The API answered with an error: `NotFoundException`, `UnprocessableEntityException`, `ConflictException`... See `getStatusCode()` and `isTemporary()`. |
 | `NetworkException`           | No answer after the retries. Retry later with the same idempotency key.                  |
 
-Reads and writes sent with an idempotency key are retried on network errors, 429 and 5xx. Every create, confirm and cancel sends a key; one is generated if you give none.
+Network errors, 429 and 5xx are retried with backoff (honoring `Retry-After`). Every create, confirm, cancel, `rollSecret`, pickup point create and webhook endpoint create sends an idempotency key, generated if you give none, so it is retried safely. PUT, PATCH, DELETE and rates are retried without a key.
 
 ## Webhooks
 
@@ -59,7 +63,7 @@ Reads and writes sent with an idempotency key are retried on network errors, 429
 JsonNode event = Webhook.constructEvent(rawBody, request.getHeader("Tassi-Signature"), webhookSecret);
 ```
 
-Pass the raw body, before any JSON parsing. A bad or old signature throws `SignatureVerificationException`.
+Pass the raw body, before any JSON parsing. A bad or old signature throws `SignatureVerificationException`. After `webhookEndpoints().rollSecret(id)`, accept both secrets until the switch is done: `Webhook.constructEvent(rawBody, header, List.of(oldSecret, newSecret))`.
 
 ## Documentation
 
