@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.exception.SignatureVerificationException;
 
 class WebhookTest {
@@ -132,9 +133,13 @@ class WebhookTest {
   }
 
   @Test
-  void rejectsWhenNoSecretIsGiven() {
+  void treatsAMissingSecretAsAConfigurationError() {
+    assertThrows(InvalidParametersException.class, () -> verify(PAYLOAD, header(SECRET), "", NOW));
     assertThrows(
-        SignatureVerificationException.class, () -> verify(PAYLOAD, header(SECRET), "", NOW));
+        InvalidParametersException.class, () -> verify(PAYLOAD, header(SECRET), null, NOW));
+    assertThrows(
+        InvalidParametersException.class,
+        () -> Webhook.constructEvent(PAYLOAD, header(SECRET), ""));
   }
 
   @ParameterizedTest

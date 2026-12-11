@@ -19,6 +19,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import pro.tassi.TestSupport.Fixture;
 import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.http.HttpResult;
@@ -60,6 +62,52 @@ class ResourcesTest {
     f.client.shipments().create(shipment(), key("order-1001-create"));
 
     assertEquals("order-1001-create", f.sender.calls.get(0).header("Idempotency-Key"));
+  }
+
+  @Test
+  void acceptsNumericStringsForWeightAndUnitValue() {
+    Fixture f = fixture(json(200, CREATED));
+    Map<String, Object> params = shipment();
+    Map<String, Object> pack = (Map<String, Object>) params.get("package");
+    pack.put("weight", "1.2");
+    ((Map<String, Object>) ((List<Object>) pack.get("items")).get(0)).put("unit_value", "15.50");
+
+    f.client.shipments().create(params);
+
+    assertEquals(1, f.sender.calls.size());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"NaN", "Infinity", "-Infinity", "abc", ""})
+  void rejectsNonFiniteOrNonNumericWeightAndUnitValue(String bad) {
+    Fixture f = fixture();
+    Map<String, Object> params = shipment();
+    Map<String, Object> pack = (Map<String, Object>) params.get("package");
+    pack.put("weight", bad);
+    ((Map<String, Object>) ((List<Object>) pack.get("items")).get(0)).put("unit_value", bad);
+
+    assertEquals(
+        Arrays.asList(
+            "The package weight must be greater than 0 kg.", "Item 1: unit value is required."),
+        problems(() -> f.client.shipments().create(params)));
+    assertEquals(0, f.sender.calls.size());
+  }
+
+  @Test
+  void ratesRejectANonFiniteWeight() {
+    Fixture f = fixture();
+
+    assertTrue(
+        problems(
+                () ->
+                    f.client
+                        .rates()
+                        .get(
+                            map(
+                                "pickup_point_id", 109,
+                                "destination", map("country_code", "BJ"),
+                                "package", map("weight", Double.NaN))))
+            .contains("The package weight must be greater than 0 kg."));
   }
 
   @Test

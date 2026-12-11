@@ -1,6 +1,7 @@
 package pro.tassi;
 
 import java.security.SecureRandom;
+import java.util.regex.Pattern;
 import pro.tassi.exception.InvalidParametersException;
 
 /**
@@ -11,6 +12,7 @@ import pro.tassi.exception.InvalidParametersException;
 public final class IdempotencyKey {
   public static final int MAX_LENGTH = 255;
   private static final int RANDOM_BYTES = 16;
+  private static final Pattern PRINTABLE_ASCII = Pattern.compile("[\\x21-\\x7E]+");
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private IdempotencyKey() {}
@@ -42,9 +44,9 @@ public final class IdempotencyKey {
 
   /** Returns the key if it is valid for the API, throws {@link InvalidParametersException}. */
   public static String check(String key) {
-    if (key == null || key.isEmpty() || key.length() > MAX_LENGTH) {
+    if (key == null || key.length() > MAX_LENGTH || !PRINTABLE_ASCII.matcher(key).matches()) {
       throw new InvalidParametersException(
-          "An Idempotency-Key must be between 1 and 255 characters long.");
+          "An Idempotency-Key must be between 1 and 255 printable ASCII characters long.");
     }
     return key;
   }

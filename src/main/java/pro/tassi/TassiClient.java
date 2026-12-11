@@ -1,6 +1,8 @@
 package pro.tassi;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.function.LongConsumer;
@@ -57,7 +59,18 @@ public final class TassiClient {
 
     String baseUrl =
         (b.baseUrl != null ? b.baseUrl : b.environment.baseUrl()).replaceAll("/+$", "");
-    if (!isAcceptedBaseUrl(baseUrl)) {
+    // Plain http is only accepted for a local server (tests).
+    URI uri;
+    try {
+      uri = new URI(baseUrl);
+    } catch (URISyntaxException e) {
+      uri = null;
+    }
+    String scheme = uri == null ? null : uri.getScheme();
+    String host = uri == null ? null : uri.getHost();
+    boolean local = "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host);
+    if (host == null
+        || !("https".equalsIgnoreCase(scheme) || ("http".equalsIgnoreCase(scheme) && local))) {
       throw new InvalidParametersException("baseUrl must be an https URL.");
     }
     if (b.timeout == null || b.timeout.isZero() || b.timeout.isNegative()) {
@@ -146,13 +159,6 @@ public final class TassiClient {
         .send();
   }
 
-  private static boolean isAcceptedBaseUrl(String url) {
-    // Plain http is only accepted for a local server (tests).
-    return url.startsWith("https://")
-        || url.startsWith("http://localhost")
-        || url.startsWith("http://127.0.0.1");
-  }
-
   private static void sleep(long millis) {
     try {
       Thread.sleep(millis);
@@ -189,8 +195,8 @@ public final class TassiClient {
     }
 
     /**
-     * Retries on network errors, 429 and 5xx (2 by default). Writes are retried only with an
-     * idempotency key.
+     * Retries on network errors, 429 and 5xx (2 by default). POST writes are retried only with an
+     * idempotency key (PUT, PATCH, DELETE and rates are retried without one).
      */
     public Builder maxRetries(int maxRetries) {
       this.maxRetries = maxRetries;

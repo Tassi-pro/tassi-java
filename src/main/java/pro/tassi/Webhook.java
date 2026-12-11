@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.exception.SignatureVerificationException;
 import pro.tassi.http.Json;
 
@@ -99,7 +100,7 @@ public final class Webhook {
       }
     }
     if (candidates.isEmpty()) {
-      throw new SignatureVerificationException("No webhook secret provided.");
+      throw new InvalidParametersException("No webhook secret provided.");
     }
 
     ParsedHeader header = parseHeader(signatureHeader == null ? "" : signatureHeader);
