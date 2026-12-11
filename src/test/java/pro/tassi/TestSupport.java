@@ -42,7 +42,7 @@ final class TestSupport {
   }
 
   static HttpResult json(int status, String body) {
-    return new HttpResult(status, body);
+    return new HttpResult(status, body, Collections.emptyMap());
   }
 
   static HttpResult json(int status, String body, String headerName, String headerValue) {

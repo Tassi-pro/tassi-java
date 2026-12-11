@@ -51,7 +51,7 @@ class HelpersTest {
   @Test
   void generatesARandomKey() {
     assertNotEquals(IdempotencyKey.random(), IdempotencyKey.random());
-    assertEquals(32, IdempotencyKey.random().length());
+    assertTrue(IdempotencyKey.random().matches("[0-9a-f]{32}"));
   }
 
   @Test

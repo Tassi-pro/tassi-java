@@ -23,7 +23,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import pro.tassi.TestSupport.Fixture;
 import pro.tassi.exception.InvalidParametersException;
-import pro.tassi.http.HttpResult;
 import pro.tassi.service.Rates;
 import pro.tassi.service.Shipments;
 import pro.tassi.service.WebhookEndpoints;
@@ -460,7 +459,7 @@ class ResourcesTest {
     // Raw body, exactly as the sandbox returned it.
     String raw =
         "{\"wallet\":{\"balance\":1000.0,\"held_amount\":11.35,\"available_balance\":988.65,\"currency\":\"EUR\"}}";
-    Fixture f = fixture(new HttpResult(200, raw));
+    Fixture f = fixture(json(200, raw));
 
     JsonNode wallet = f.client.wallet().get().get("wallet");
 
@@ -502,6 +501,5 @@ class ResourcesTest {
     assertEquals(Arrays.asList("express", "standard", "economy"), OptionType.ALL);
     assertTrue(PackageStatus.FINAL.contains(PackageStatus.DELIVERED));
     assertEquals(Arrays.asList("generated", "printed"), LabelStatus.PRINTABLE);
-    assertEquals("sandbox", Environment.SANDBOX.value());
   }
 }

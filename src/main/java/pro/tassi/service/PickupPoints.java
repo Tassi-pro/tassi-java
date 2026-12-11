@@ -49,7 +49,11 @@ public final class PickupPoints extends AbstractService {
    * @return {@code {pickup_point: {...}}}
    */
   public JsonNode create(Map<String, Object> pickupPoint, RequestOptions options) {
-    return transport.call("POST", PATH).body(wrap(pickupPoint)).idempotencyKey(key(options)).send();
+    return transport
+        .call("POST", PATH)
+        .body(Map.of("pickup_point", pickupPoint))
+        .idempotencyKey(key(options))
+        .send();
   }
 
   /**
@@ -59,18 +63,12 @@ public final class PickupPoints extends AbstractService {
     // A PUT sets the same values again: replaying it is safe.
     return transport
         .call("PUT", PATH + "/" + id(id))
-        .body(wrap(pickupPoint))
+        .body(Map.of("pickup_point", pickupPoint))
         .retryable(true)
         .send();
   }
 
   public JsonNode delete(long id) {
     return transport.call("DELETE", PATH + "/" + id(id)).retryable(true).send();
-  }
-
-  private static Map<String, Object> wrap(Map<String, Object> pickupPoint) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("pickup_point", pickupPoint);
-    return body;
   }
 }

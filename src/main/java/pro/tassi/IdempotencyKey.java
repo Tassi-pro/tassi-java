@@ -1,6 +1,6 @@
 package pro.tassi;
 
-import java.security.SecureRandom;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import pro.tassi.exception.InvalidParametersException;
 
@@ -11,21 +11,13 @@ import pro.tassi.exception.InvalidParametersException;
  */
 public final class IdempotencyKey {
   public static final int MAX_LENGTH = 255;
-  private static final int RANDOM_BYTES = 16;
   private static final Pattern PRINTABLE_ASCII = Pattern.compile("[\\x21-\\x7E]+");
-  private static final SecureRandom RANDOM = new SecureRandom();
 
   private IdempotencyKey() {}
 
   /** A random key (32 hex characters). */
   public static String random() {
-    byte[] bytes = new byte[RANDOM_BYTES];
-    RANDOM.nextBytes(bytes);
-    StringBuilder hex = new StringBuilder(RANDOM_BYTES * 2);
-    for (byte b : bytes) {
-      hex.append(String.format("%02x", b));
-    }
-    return hex.toString();
+    return UUID.randomUUID().toString().replace("-", "");
   }
 
   /** Stable key for one step of an order: "order-1042-confirm". */

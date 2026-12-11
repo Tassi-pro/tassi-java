@@ -2,7 +2,6 @@ package pro.tassi.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,7 @@ import pro.tassi.http.HttpTransport;
 
 public final class WebhookEndpoints extends AbstractService {
   /** Subscribes an endpoint to every event type. */
-  public static final List<String> ALL_EVENTS = Collections.singletonList("*");
+  public static final List<String> ALL_EVENTS = List.of("*");
 
   private static final String PATH = "/webhook_endpoints";
 
@@ -73,9 +72,7 @@ public final class WebhookEndpoints extends AbstractService {
 
   /** Re-enables an endpoint disabled after 3 days of failures. */
   public JsonNode enable(long id) {
-    Map<String, Object> changes = new LinkedHashMap<>();
-    changes.put("status", WebhookEndpointStatus.ENABLED);
-    return update(id, changes);
+    return update(id, Map.of("status", WebhookEndpointStatus.ENABLED));
   }
 
   public void delete(long id) {
@@ -101,6 +98,6 @@ public final class WebhookEndpoints extends AbstractService {
 
   /** Sends a signed {@code ping} event right away, without retries. */
   public JsonNode test(long id) {
-    return transport.call("POST", PATH + "/" + id(id) + "/test").retryable(false).send();
+    return transport.call("POST", PATH + "/" + id(id) + "/test").send();
   }
 }

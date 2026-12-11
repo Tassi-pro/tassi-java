@@ -52,6 +52,16 @@ abstract class AbstractService {
     return null;
   }
 
+  /** The first element of an array of options or rates with this {@code option_type}, or null. */
+  static JsonNode findByOptionType(JsonNode options, String optionType) {
+    for (JsonNode option : options) {
+      if (optionType.equals(option.path("option_type").asText(null))) {
+        return option;
+      }
+    }
+    return null;
+  }
+
   static boolean isBlank(Object value) {
     return value == null || value.toString().trim().isEmpty();
   }

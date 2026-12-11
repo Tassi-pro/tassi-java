@@ -50,12 +50,11 @@ public final class Shipments extends AbstractService {
    * @return {@code {message, data: {package, confirmed_route, transport_requests}}}
    */
   public JsonNode confirm(long routeId, RequestOptions options) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("route_id", Long.parseLong(id(routeId)));
+    id(routeId); // validates only
 
     return transport
         .call("POST", "/shipments/confirm")
-        .body(body)
+        .body(Map.of("route_id", routeId))
         .idempotencyKey(key(options))
         .send();
   }
@@ -63,11 +62,7 @@ public final class Shipments extends AbstractService {
   /** Cancels before the package departs. Options: {@code reason}, {@code idempotencyKey}. */
   public JsonNode cancel(long id, RequestOptions options) {
     String path = "/shipments/" + id(id) + "/cancel";
-    Map<String, Object> body = null;
-    if (options.reason() != null) {
-      body = new LinkedHashMap<>();
-      body.put("reason", options.reason());
-    }
+    Map<String, String> body = options.reason() != null ? Map.of("reason", options.reason()) : null;
     return transport.call("POST", path).body(body).idempotencyKey(key(options)).send();
   }
 
@@ -107,12 +102,7 @@ public final class Shipments extends AbstractService {
    * @return the option, or null
    */
   public static JsonNode findOption(JsonNode createResponse, String optionType) {
-    for (JsonNode option : createResponse.path("delivery_options")) {
-      if (optionType.equals(option.path("option_type").asText(null))) {
-        return option;
-      }
-    }
-    return null;
+    return findByOptionType(createResponse.path("delivery_options"), optionType);
   }
 
   private static void validateCreate(Map<String, Object> params, boolean international) {
@@ -163,7 +153,7 @@ public final class Shipments extends AbstractService {
       } else {
         int position = 0;
         for (Object raw : (Iterable<?>) items) {
-          position++; // "Item 1", more natural than "Item 0"
+          position++;
           Map<String, Object> item = asMap(raw);
           if (item == null) {
             problems.add("Item " + position + ": invalid format.");

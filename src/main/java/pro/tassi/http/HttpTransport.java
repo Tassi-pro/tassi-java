@@ -9,9 +9,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -37,9 +35,8 @@ public final class HttpTransport {
   /** Upper bound for any wait, including a server-sent Retry-After. */
   private static final long MAX_WAIT_MS = 30_000;
 
-  private static final Set<Integer> RETRYABLE_STATUSES =
-      Collections.unmodifiableSet(new HashSet<>(Arrays.asList(429, 500, 502, 503, 504)));
-  private static final Pattern DIGITS = Pattern.compile("^\\d+$");
+  private static final Set<Integer> RETRYABLE_STATUSES = Set.of(429, 500, 502, 503, 504);
+  private static final Pattern DIGITS = Pattern.compile("\\d{1,6}");
 
   private final String apiKey;
   private final String baseUrl;
@@ -119,64 +116,55 @@ public final class HttpTransport {
     }
 
     public JsonNode send() {
-      return execute(this);
-    }
-  }
+      boolean withKey = idempotencyKey != null;
+      boolean canReplay = retryable != null ? retryable : "GET".equals(method) || withKey;
+      URI uri = buildUri(path, query);
+      Map<String, String> headers = buildHeaders(this);
+      String payload = encodeBody(body);
 
-  private JsonNode execute(Call call) {
-    String method = call.method;
-    boolean withKey = call.idempotencyKey != null;
-    boolean retryable = call.retryable != null ? call.retryable : "GET".equals(method) || withKey;
-    URI uri = buildUri(call.path, call.query);
-    Map<String, String> headers = buildHeaders(call);
-    String body = encodeBody(call.body);
+      for (int attempt = 1; ; attempt++) {
+        boolean canRetry = canReplay && attempt <= maxRetries;
 
-    for (int attempt = 1; ; attempt++) {
-      boolean canRetry = retryable && attempt <= maxRetries;
-
-      HttpResult response;
-      try {
-        response = sender.send(method, uri, headers, body, timeout);
-      } catch (IOException e) {
-        // Only transport failures (timeout, DNS, connection reset) are worth retrying.
-        if (canRetry) {
-          waitBeforeRetry(attempt, null);
-          continue;
+        HttpResult response;
+        try {
+          response = sender.send(method, uri, headers, payload, timeout);
+        } catch (IOException e) {
+          // Only transport failures (timeout, DNS, connection reset) are worth retrying.
+          if (canRetry) {
+            waitBeforeRetry(attempt, null);
+            continue;
+          }
+          throw new NetworkException("Could not reach the Tassi API: " + e.getMessage(), e);
         }
-        throw new NetworkException("Could not reach the Tassi API: " + e.getMessage(), e);
-      }
 
-      int status = response.status();
-      if (status >= 200 && status < 300) {
-        return decode(response.body());
-      }
+        int status = response.status();
+        if (status >= 200 && status < 300) {
+          return decode(response.body());
+        }
 
-      // A retried DELETE that answers 404 means an earlier attempt already deleted the resource
-      // and only its response was lost.
-      if (status == 404 && "DELETE".equals(method) && attempt > 1) {
-        return JsonNodeFactory.instance.objectNode();
-      }
+        // A retried DELETE that answers 404 means an earlier attempt already deleted the
+        // resource and only its response was lost.
+        if (status == 404 && "DELETE".equals(method) && attempt > 1) {
+          return JsonNodeFactory.instance.objectNode();
+        }
 
-      // 409 = same Idempotency-Key still in progress: worth waiting for, but only then.
-      boolean retryableStatus = RETRYABLE_STATUSES.contains(status) || (status == 409 && withKey);
-      if (!canRetry || !retryableStatus) {
-        throw ApiException.fromResponse(status, response.body(), withKey);
+        // 409 = same Idempotency-Key still in progress: worth waiting for, but only then.
+        boolean retryableStatus = RETRYABLE_STATUSES.contains(status) || (status == 409 && withKey);
+        if (!canRetry || !retryableStatus) {
+          throw ApiException.fromResponse(status, response.body(), withKey);
+        }
+        waitBeforeRetry(attempt, response);
       }
-      waitBeforeRetry(attempt, response);
     }
   }
 
   private URI buildUri(String path, Map<String, Object> query) {
     StringBuilder url = new StringBuilder(baseUrl).append(path);
-    Map<String, Object> present = new LinkedHashMap<>();
-    query.forEach(
-        (name, value) -> {
-          if (value != null) {
-            present.put(name, value);
-          }
-        });
     char separator = '?';
-    for (Map.Entry<String, Object> entry : present.entrySet()) {
+    for (Map.Entry<String, Object> entry : query.entrySet()) {
+      if (entry.getValue() == null) {
+        continue;
+      }
       url.append(separator)
           .append(encode(entry.getKey()))
           .append('=')
@@ -220,8 +208,8 @@ public final class HttpTransport {
     }
     try {
       JsonNode data = Json.MAPPER.readTree(raw);
-      if (data == null || data.isObject()) {
-        return data == null ? JsonNodeFactory.instance.objectNode() : data;
+      if (data.isObject()) {
+        return data;
       }
       ObjectNode wrapped = JsonNodeFactory.instance.objectNode();
       wrapped.set("value", data);
@@ -235,8 +223,9 @@ public final class HttpTransport {
   private void waitBeforeRetry(int attempt, HttpResult response) {
     String retryAfter = response != null ? response.header("Retry-After") : null;
     long delay;
-    if (retryAfter != null && DIGITS.matcher(retryAfter.trim()).matches()) {
-      delay = parseSeconds(retryAfter.trim());
+    String seconds = retryAfter == null ? "" : retryAfter.trim();
+    if (DIGITS.matcher(seconds).matches()) {
+      delay = Long.parseLong(seconds) * 1000;
     } else {
       double backoff = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * Math.pow(2, attempt - 1));
       double jitter =
@@ -244,14 +233,6 @@ public final class HttpTransport {
       delay = Math.round(backoff * jitter);
     }
     sleeper.accept(Math.min(delay, MAX_WAIT_MS));
-  }
-
-  private static long parseSeconds(String digits) {
-    try {
-      return Math.multiplyExact(Long.parseLong(digits), 1000L);
-    } catch (ArithmeticException | NumberFormatException e) {
-      return MAX_WAIT_MS;
-    }
   }
 
   private static String encode(String value) {

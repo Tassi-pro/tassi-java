@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -130,6 +131,19 @@ class WebhookTest {
                 Arrays.asList(SECRET, "whsec_new"),
                 Webhook.DEFAULT_TOLERANCE,
                 NOW));
+  }
+
+  @Test
+  void acceptsSeveralSecretsAsVarargsOrAList() {
+    String header =
+        Webhook.signatureHeader(PAYLOAD, java.time.Instant.now().getEpochSecond(), "whsec_new");
+
+    assertDoesNotThrow(() -> Webhook.verify(PAYLOAD, header, "whsec_old", "whsec_new"));
+    assertEquals(
+        4812,
+        Webhook.constructEvent(PAYLOAD, header, List.of("whsec_old", "whsec_new"))
+            .get("id")
+            .asInt());
   }
 
   @Test
