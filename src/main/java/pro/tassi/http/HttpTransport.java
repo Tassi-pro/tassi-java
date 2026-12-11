@@ -36,7 +36,7 @@ public final class HttpTransport {
   private static final long MAX_WAIT_MS = 30_000;
 
   private static final Set<Integer> RETRYABLE_STATUSES = Set.of(429, 500, 502, 503, 504);
-  private static final Pattern DIGITS = Pattern.compile("\\d{1,6}");
+  private static final Pattern DIGITS = Pattern.compile("\\d+");
 
   private final String apiKey;
   private final String baseUrl;
@@ -225,7 +225,8 @@ public final class HttpTransport {
     long delay;
     String seconds = retryAfter == null ? "" : retryAfter.trim();
     if (DIGITS.matcher(seconds).matches()) {
-      delay = Long.parseLong(seconds) * 1000;
+      // More than 6 digits would overflow and is far above the cap anyway.
+      delay = seconds.length() > 6 ? MAX_WAIT_MS : Long.parseLong(seconds) * 1000;
     } else {
       double backoff = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * Math.pow(2, attempt - 1));
       double jitter =

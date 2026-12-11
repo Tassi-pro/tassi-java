@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import pro.tassi.RequestOptions;
+import pro.tassi.exception.InvalidParametersException;
 import pro.tassi.http.HttpTransport;
 
 public final class PickupPoints extends AbstractService {
@@ -49,11 +50,7 @@ public final class PickupPoints extends AbstractService {
    * @return {@code {pickup_point: {...}}}
    */
   public JsonNode create(Map<String, Object> pickupPoint, RequestOptions options) {
-    return transport
-        .call("POST", PATH)
-        .body(Map.of("pickup_point", pickupPoint))
-        .idempotencyKey(key(options))
-        .send();
+    return transport.call("POST", PATH).body(body(pickupPoint)).idempotencyKey(key(options)).send();
   }
 
   /**
@@ -63,12 +60,19 @@ public final class PickupPoints extends AbstractService {
     // A PUT sets the same values again: replaying it is safe.
     return transport
         .call("PUT", PATH + "/" + id(id))
-        .body(Map.of("pickup_point", pickupPoint))
+        .body(body(pickupPoint))
         .retryable(true)
         .send();
   }
 
   public JsonNode delete(long id) {
     return transport.call("DELETE", PATH + "/" + id(id)).retryable(true).send();
+  }
+
+  private static Map<String, Object> body(Map<String, Object> pickupPoint) {
+    if (pickupPoint == null) {
+      throw new InvalidParametersException("The pickup point is required.");
+    }
+    return Map.of("pickup_point", pickupPoint);
   }
 }

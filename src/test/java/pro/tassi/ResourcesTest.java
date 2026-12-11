@@ -244,6 +244,15 @@ class ResourcesTest {
   }
 
   @Test
+  void rejectsAMissingPickupPointWithoutANetworkCall() {
+    Fixture f = fixture();
+
+    assertThrows(InvalidParametersException.class, () -> f.client.pickupPoints().create(null));
+    assertThrows(InvalidParametersException.class, () -> f.client.pickupPoints().update(1, null));
+    assertEquals(0, f.sender.calls.size());
+  }
+
+  @Test
   void thePriceToChargeIsTotalPriceNotCost() {
     JsonNode rates =
         parse(

@@ -256,6 +256,17 @@ class ClientTest {
   }
 
   @Test
+  void capsAHugeRetryAfter() {
+    Fixture f =
+        fixture(
+            json(503, "{}", "Retry-After", "99999999999999999999"), json(200, "{\"wallet\":{}}"));
+
+    f.client.wallet().get();
+
+    assertEquals(30_000L, f.sleeps.get(0));
+  }
+
+  @Test
   void capsTheWaitAndBacksOffWithJitter() {
     Fixture f =
         fixture(
