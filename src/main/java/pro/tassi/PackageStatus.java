@@ -13,6 +13,16 @@ public final class PackageStatus {
   public static final String IN_TRANSIT = "in_transit";
   public static final String OUT_FOR_DELIVERY = "out_for_delivery";
   public static final String DELIVERY_ATTEMPTED = "delivery_attempted";
+
+  /** Kept after the last failed attempt, before going back to the sender. */
+  public static final String ON_HOLD = "on_hold";
+
+  /** Stopped at customs, waiting for an action. */
+  public static final String CUSTOMS_HOLD = "customs_hold";
+
+  /** On its way back to the sender. */
+  public static final String RETURNING = "returning";
+
   public static final String DELIVERED = "delivered";
   public static final String CONFIRM_DELIVERED = "confirm_delivered";
   public static final String EXCEPTION = "exception";
