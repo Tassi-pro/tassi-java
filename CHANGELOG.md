@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `PackageStatus`: `on_hold`, `customs_hold` and `returning`.
+
 ## 0.1.0
 
 First release.
